@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
-use App\Models\OaAnnouncement;
 use App\Models\Order;
+use Mornrain\ErpPremium\Models\OaAnnouncement;
 use App\Models\Platform;
 use App\Services\Inventory\StockService;
 use App\Services\Quota\QuotaService;
@@ -126,12 +126,17 @@ class DashboardController extends Controller
             ->get();
 
         // ---- 公告广播（发布即全员可见，不受权限门限制） ----
-        $announcements = OaAnnouncement::query()
-            ->where('status', OaAnnouncement::STATUS_PUBLISHED)
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('published_at')
-            ->limit(3)
-            ->get();
+        // OaAnnouncement 属于收费私有包；未安装时优雅降级为空集合
+        if (class_exists(OaAnnouncement::class)) {
+            $announcements = OaAnnouncement::query()
+                ->where('status', OaAnnouncement::STATUS_PUBLISHED)
+                ->orderByDesc('is_pinned')
+                ->orderByDesc('published_at')
+                ->limit(3)
+                ->get();
+        } else {
+            $announcements = collect();
+        }
 
         return view('dashboard', compact(
             'kpi', 'trend', 'platformStats', 'platformMax', 'pendingOrders', 'latestOrders', 'lowStock', 'quotaInfo', 'announcements'

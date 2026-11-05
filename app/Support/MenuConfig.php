@@ -46,6 +46,19 @@ class MenuConfig
                 continue;
             }
 
+            // 收费模块：未安装私有包时标记为「锁定」，菜单展示为升级入口而非隐藏
+            if (! Premium::installed()) {
+                $items = collect($items)->map(function ($it) {
+                    if (! empty($it['plan'])) {
+                        $it['locked'] = true;
+                        $it['url'] = route('premium.locked', ['module' => self::itemKey($it)]);
+                        unset($it['route'], $it['hub']);
+                    }
+
+                    return $it;
+                })->all();
+            }
+
             $groups[$title] = ['title' => $title, 'items' => $items];
         }
 

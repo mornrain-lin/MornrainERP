@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use App\Models\HrLeave;
 use App\Models\PurchaseRequisition;
 use App\Models\User;
 use App\Models\WorkflowInstance;
 use App\Models\WorkflowInstanceLog;
-use App\Services\Hr\HrService;
 use App\Services\Purchase\PurchaseRequisitionService;
+use Mornrain\ErpPremium\Models\HrLeave;
+use Mornrain\ErpPremium\Services\Hr\HrService;
 
 /**
  * 电子审批流引擎
@@ -175,9 +175,12 @@ class WorkflowService
         }
 
         if ($type === 'hr_leave' && $id) {
-            $leave = HrLeave::find($id);
-            if ($leave) {
-                app(HrService::class)->syncFromWorkflow($inst, $leave);
+            // HrLeave / HrService 属于收费私有包；未安装时该分支优雅跳过
+            if (class_exists(HrLeave::class)) {
+                $leave = HrLeave::find($id);
+                if ($leave) {
+                    app(HrService::class)->syncFromWorkflow($inst, $leave);
+                }
             }
 
             return;

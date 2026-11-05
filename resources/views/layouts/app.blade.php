@@ -35,6 +35,11 @@
                             return auth()->user()?->isAdmin() ?? false;
                         })
                         ->filter(function ($it) {
+                            // 锁定项（收费模块未安装私有包）始终展示为升级入口
+                            if (! empty($it['locked'])) {
+                                return true;
+                            }
+
                             // 套餐门禁：要求高于当前套餐的模块在菜单中隐藏（fail-open 由 LicenseService 保证）
                             if (empty($it['plan'])) {
                                 return true;
@@ -61,7 +66,9 @@
                             <a class="nav-item {{ $active ? 'active' : '' }}" href="{{ $href }}" @if ($external) target="_blank" rel="noopener" @endif>
                                 <span class="ico">{{ $it['icon'] }}</span>
                                 <span class="nav-label">{{ $it['name'] }}</span>
-                                @if (!empty($it['status']) && $it['status'] !== 'ready')
+                                @if (!empty($it['locked']))
+                                    <span class="nav-soon">升级</span>
+                                @elseif (!empty($it['status']) && $it['status'] !== 'ready')
                                     <span class="nav-soon">规划中</span>
                                 @endif
                             </a>

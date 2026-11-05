@@ -34,3 +34,6 @@ Thumbs.db
 .env.bak*
 .env.*.bak
 /.workbuddy
+
+# 收费版私有包：不进入公开仓库，付费用户按 PREMIUM.md 从私有仓库安装
+/packages/
