@@ -72,6 +72,11 @@ class Organization extends Model
         return $this->type === self::TYPE_DEPARTMENT;
     }
 
+    public function typeLabel(): string
+    {
+        return self::TYPES[$this->type] ?? $this->type;
+    }
+
     // ---------------- 树辅助 ----------------
 
     /** 祖先 id 数组（不含自身），按从根到父排序 */

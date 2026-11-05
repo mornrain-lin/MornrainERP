@@ -18,7 +18,9 @@ class FinanceAccount extends Model
     public const TYPE_WECHAT = 'wechat';
     public const TYPE_OTHER = 'other';
 
-    protected $fillable = ['name', 'type', 'balance', 'is_active', 'note'];
+    // organization_id 可显式指定（跨组织建账 / 内部往来）；不指定时由
+    // BelongsToOrganization 的 creating 事件回填当前组织。
+    protected $fillable = ['name', 'type', 'balance', 'is_active', 'note', 'organization_id'];
 
     protected $casts = [
         'is_active' => 'bool',

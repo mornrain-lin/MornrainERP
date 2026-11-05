@@ -84,6 +84,7 @@ return [
             ['name' => '预付款管理', 'icon' => '💰', 'route' => 'finance.prepayments', 'admin' => true, 'permission' => 'finance.view', 'status' => 'ready'],
             ['name' => '对账中心', 'icon' => '⚖', 'route' => 'finance.reconciliations', 'admin' => true, 'permission' => 'finance.view', 'status' => 'ready'],
             ['name' => '账务台账', 'icon' => '📒', 'route' => 'finance.ledger', 'admin' => true, 'permission' => 'finance.view', 'status' => 'ready'],
+            ['name' => '内部往来', 'icon' => '⇄', 'route' => 'intercompany.index', 'admin' => true, 'permission' => 'intercompany.manage', 'status' => 'ready'],
         ],
     ],
 
@@ -94,6 +95,7 @@ return [
             ['name' => '利润报表', 'icon' => '◈', 'route' => 'reports.profit', 'status' => 'ready'],
             ['name' => '财务报表', 'icon' => '🧾', 'route' => 'reports.finance', 'admin' => true, 'permission' => 'reports.finance', 'status' => 'ready'],
             ['name' => '经营报表', 'icon' => '📈', 'route' => 'reports.business', 'admin' => true, 'permission' => 'reports.finance', 'status' => 'ready'],
+            ['name' => '合并报表', 'icon' => '🏛', 'route' => 'consolidation.index', 'admin' => true, 'permission' => 'consolidation.view', 'status' => 'ready'],
             ['name' => '综合查询', 'icon' => '🔍', 'route' => 'query.index', 'status' => 'ready'],
             ['name' => '报表设计', 'icon' => '📐', 'route' => 'report-design.index', 'admin' => true, 'permission' => 'report.design', 'status' => 'ready'],
         ],

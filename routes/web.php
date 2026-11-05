@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ConsolidationController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\IntercompanyController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrgSwitchController;
 use App\Http\Controllers\PremiumStubController;
@@ -163,6 +165,21 @@ Route::middleware(['auth', 'org.context'])->group(function () {
             Route::get('business', [ReportController::class, 'business'])->name('business');
         });
     });
+
+    // ---- 跨组织合并核算（免费核心）----
+    // 合并报表只读汇总；内部往来登记会写一对镜像流水，是合并抵消的唯一依据。
+    Route::prefix('consolidation')->name('consolidation.')
+        ->middleware('permission:consolidation.view')->group(function () {
+            Route::get('/', [ConsolidationController::class, 'index'])->name('index');
+            Route::get('export', [ConsolidationController::class, 'export'])->name('export');
+        });
+
+    Route::prefix('intercompany')->name('intercompany.')
+        ->middleware('permission:intercompany.manage')->group(function () {
+            Route::get('/', [IntercompanyController::class, 'index'])->name('index');
+            Route::post('/', [IntercompanyController::class, 'store'])->name('store');
+            Route::post('{transaction}/cancel', [IntercompanyController::class, 'cancel'])->name('cancel');
+        });
 
     // ---- 系统状态（管理员） ----
     Route::prefix('system')->name('system.')->middleware('admin')->group(function () {

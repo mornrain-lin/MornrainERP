@@ -71,6 +71,10 @@ return [
     '报表查询' => [
         'reports.finance' => '财务报表与经营报表',
     ],
+    '合并核算' => [
+        'consolidation.view' => '合并报表（跨组织汇总 / 内部往来抵消 / 导出）',
+        'intercompany.manage' => '内部往来登记与作废（合并抵消依据）',
+    ],
     '系统管理' => [
         'system.status' => '系统状态与缓存清理',
         'sync.manage' => '平台对接与拉单',

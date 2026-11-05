@@ -6,7 +6,9 @@ use App\Models\FinanceAccount;
 use App\Models\FinanceFlow;
 use App\Models\FinancePrepayment;
 use App\Models\FinanceReconciliation;
+use App\Models\Organization;
 use App\Services\Finance\FinanceService;
+use App\Support\OrgContext;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -39,12 +41,14 @@ class FinanceController extends Controller
         ));
     }
 
-    /** 资金账户管理 */
-    public function accounts()
+    /** 资金账户管理（可指定归属组织，供多组织独立核算 / 内部往来使用） */
+    public function accounts(Request $request)
     {
-        $accounts = FinanceAccount::withCount('flows')->orderBy('id')->get();
+        $accounts = FinanceAccount::with('organization')->withCount('flows')->orderBy('id')->get();
+        $orgs = Organization::whereIn('id', OrgContext::accessibleOrgIds($request->user()))
+            ->active()->ordered()->get();
 
-        return view('finance.accounts', compact('accounts'));
+        return view('finance.accounts', compact('accounts', 'orgs'));
     }
 
     public function accountStore(Request $request)
@@ -53,8 +57,24 @@ class FinanceController extends Controller
             'name' => 'required|string|max:60',
             'type' => 'required|in:cash,bank,alipay,wechat,other',
             'note' => 'nullable|string|max:255',
+            'organization_id' => ['nullable', 'integer'],
         ]);
-        FinanceAccount::create($data + ['balance' => 0, 'is_active' => true]);
+
+        $allowed = OrgContext::accessibleOrgIds($request->user());
+        $orgId = isset($data['organization_id']) ? (int) $data['organization_id'] : (int) (OrgContext::writeOrgId() ?? 0);
+        if ($orgId > 0) {
+            abort_unless(in_array($orgId, $allowed, true), 422, '所选组织不在当前账号可访问范围内');
+        }
+
+        FinanceAccount::create([
+            'name' => $data['name'],
+            'type' => $data['type'],
+            'note' => $data['note'] ?? null,
+            'balance' => 0,
+            'is_active' => true,
+            // 为 null 时由 BelongsToOrganization 的 creating 事件回填当前组织
+            'organization_id' => $orgId > 0 ? $orgId : null,
+        ]);
 
         return redirect()->route('finance.accounts')->with('ok', '账户已创建');
     }
