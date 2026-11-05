@@ -123,60 +123,61 @@ return [
         ],
     ],
 
-    // ---------------- 企业套件 ----------------
+    // ---------------- 企业套件（PRO / 企业版，受激活码门禁控制） ----------------
+    // plan 属性：pro=专业版解锁 / enterprise=企业版解锁；缺失则视为全员免费模块。
     [
         'title' => '企业套件',
         'items' => [
             [
-                'name' => 'CRM 客户关系', 'icon' => '🤝', 'route' => 'crm.index', 'admin' => true, 'permission' => 'crm.view', 'status' => 'ready',
+                'name' => 'CRM 客户关系', 'icon' => '🤝', 'route' => 'crm.index', 'admin' => true, 'permission' => 'crm.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => 'PM 项目管理', 'icon' => '📋', 'route' => 'pm.index', 'admin' => true, 'permission' => 'pm.view', 'status' => 'ready',
+                'name' => 'PM 项目管理', 'icon' => '📋', 'route' => 'pm.index', 'admin' => true, 'permission' => 'pm.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => 'MES 制造执行', 'icon' => '🏭', 'route' => 'mes.index', 'admin' => true, 'permission' => 'mes.view', 'status' => 'ready',
+                'name' => 'MES 制造执行', 'icon' => '🏭', 'route' => 'mes.index', 'admin' => true, 'permission' => 'mes.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => 'ADM 行政', 'icon' => '🗂', 'route' => 'adm.index', 'admin' => true, 'permission' => 'adm.view', 'status' => 'ready',
+                'name' => 'ADM 行政', 'icon' => '🗂', 'route' => 'adm.index', 'admin' => true, 'permission' => 'adm.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => 'OA 办公', 'icon' => '💼', 'route' => 'oa.index', 'admin' => true, 'permission' => 'oa.view', 'status' => 'ready',
+                'name' => 'OA 办公', 'icon' => '💼', 'route' => 'oa.index', 'admin' => true, 'permission' => 'oa.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => 'EHR 人力', 'icon' => '👤', 'route' => 'hr.index', 'admin' => true, 'permission' => 'hr.view', 'status' => 'ready',
+                'name' => 'EHR 人力', 'icon' => '👤', 'route' => 'hr.index', 'admin' => true, 'permission' => 'hr.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => '多班次考勤', 'icon' => '🕐', 'route' => 'hr.shifts.index', 'admin' => true, 'permission' => 'hr.shift.view', 'status' => 'ready',
+                'name' => '多班次考勤', 'icon' => '🕐', 'route' => 'hr.shifts.index', 'admin' => true, 'permission' => 'hr.shift.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => '薪资管理', 'icon' => '💰', 'route' => 'hr.salary.index', 'admin' => true, 'permission' => 'hr.salary.view', 'status' => 'ready',
+                'name' => '薪资管理', 'icon' => '💰', 'route' => 'hr.salary.index', 'admin' => true, 'permission' => 'hr.salary.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => '招聘管理', 'icon' => '👔', 'route' => 'recruit.index', 'admin' => true, 'permission' => 'hr.recruit.view', 'status' => 'ready',
+                'name' => '招聘管理', 'icon' => '👔', 'route' => 'recruit.index', 'admin' => true, 'permission' => 'hr.recruit.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => '云售后', 'icon' => '🎧', 'route' => 'aftersale.index', 'admin' => true, 'permission' => 'aftersale.view', 'status' => 'ready',
+                'name' => '云售后', 'icon' => '🎧', 'route' => 'aftersale.index', 'admin' => true, 'permission' => 'aftersale.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => '论坛', 'icon' => '💬', 'route' => 'forum.index', 'admin' => true, 'permission' => 'forum.view', 'status' => 'ready',
+                'name' => '论坛', 'icon' => '💬', 'route' => 'forum.index', 'admin' => true, 'permission' => 'forum.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => '问卷', 'icon' => '📋', 'route' => 'survey.index', 'admin' => true, 'permission' => 'survey.view', 'status' => 'ready',
+                'name' => '问卷', 'icon' => '📋', 'route' => 'survey.index', 'admin' => true, 'permission' => 'survey.view', 'plan' => 'pro', 'status' => 'ready',
             ],
             [
-                'name' => 'AI 助手', 'icon' => '🤖', 'route' => 'ai.index', 'admin' => false, 'permission' => 'ai.view', 'status' => 'ready',
+                'name' => 'AI 助手', 'icon' => '🤖', 'route' => 'ai.index', 'admin' => false, 'permission' => 'ai.view', 'plan' => 'enterprise', 'status' => 'ready',
             ],
             [
-                'name' => '商城', 'icon' => '🛍', 'route' => 'mall.products.index', 'admin' => true, 'permission' => 'mall.view', 'status' => 'ready',
+                'name' => '商城', 'icon' => '🛍', 'route' => 'mall.products.index', 'admin' => true, 'permission' => 'mall.view', 'plan' => 'enterprise', 'status' => 'ready',
             ],
             [
-                'name' => '优惠券', 'icon' => '🎟', 'route' => 'mall.coupons.index', 'admin' => true, 'permission' => 'mall.view', 'status' => 'ready',
+                'name' => '优惠券', 'icon' => '🎟', 'route' => 'mall.coupons.index', 'admin' => true, 'permission' => 'mall.view', 'plan' => 'enterprise', 'status' => 'ready',
             ],
             [
-                'name' => '促销活动', 'icon' => '🎯', 'route' => 'mall.promotions.index', 'admin' => true, 'permission' => 'mall.view', 'status' => 'ready',
+                'name' => '促销活动', 'icon' => '🎯', 'route' => 'mall.promotions.index', 'admin' => true, 'permission' => 'mall.view', 'plan' => 'enterprise', 'status' => 'ready',
             ],
             [
-                'name' => '商品评价', 'icon' => '⭐', 'route' => 'mall.reviews.index', 'admin' => true, 'permission' => 'mall.view', 'status' => 'ready',
+                'name' => '商品评价', 'icon' => '⭐', 'route' => 'mall.reviews.index', 'admin' => true, 'permission' => 'mall.view', 'plan' => 'enterprise', 'status' => 'ready',
             ],
         ],
     ],

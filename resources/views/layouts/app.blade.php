@@ -22,17 +22,27 @@
         <nav class="nav">
             @foreach (\App\Support\MenuConfig::groups() as $group)
                 @php
-                    $visible = collect($group['items'] ?? [])->filter(function ($it) {
-                        if (empty($it['admin'])) {
-                            return true;
-                        }
-                        // 带 permission 键的模块：按细粒度权限可见（管理员与超级角色自动放行）
-                        if (!empty($it['permission'])) {
-                            return auth()->user()?->hasPermission($it['permission']) ?? false;
-                        }
+                    $visible = collect($group['items'] ?? [])
+                        ->filter(function ($it) {
+                            if (empty($it['admin'])) {
+                                return true;
+                            }
+                            // 带 permission 键的模块：按细粒度权限可见（管理员与超级角色自动放行）
+                            if (!empty($it['permission'])) {
+                                return auth()->user()?->hasPermission($it['permission']) ?? false;
+                            }
 
-                        return auth()->user()?->isAdmin() ?? false;
-                    });
+                            return auth()->user()?->isAdmin() ?? false;
+                        })
+                        ->filter(function ($it) {
+                            // 套餐门禁：要求高于当前套餐的模块在菜单中隐藏（fail-open 由 LicenseService 保证）
+                            if (empty($it['plan'])) {
+                                return true;
+                            }
+
+                            return \App\Services\LicenseService::rank(\App\Services\LicenseService::plan())
+                                >= \App\Services\LicenseService::rank($it['plan']);
+                        });
                 @endphp
                 @if ($visible->isNotEmpty())
                     <div class="nav-group">

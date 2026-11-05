@@ -16,6 +16,7 @@ use App\Http\Controllers\HrShiftController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\MallController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\OaController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PmController;
@@ -207,6 +208,14 @@ Route::middleware('auth')->group(function () {
     // ---- 模块落地页（规划中模块说明页，避免侧边栏 404） ----
     Route::get('module/{key}', [ModuleController::class, 'hub'])->name('module.hub');
 
+    // ---- 激活码 / 套餐管理（仅管理员；激活端点带 throttle:10,1 防爆破） ----
+    Route::middleware(['auth', 'admin'])->group(function () {
+        Route::get('/license', [LicenseController::class, 'index'])->name('license.index');
+        Route::get('/license/status', [LicenseController::class, 'status'])->name('license.status');
+        Route::post('/license/activate', [LicenseController::class, 'activate'])->name('license.activate')->middleware('throttle:10,1');
+        Route::delete('/license', [LicenseController::class, 'destroy'])->name('license.destroy');
+    });
+
     // ---- 电子审批流（50+ 电子流程） ----
     Route::prefix('workflows')->name('workflows.')->group(function () {
         Route::get('/', [WorkflowController::class, 'index'])->name('index');
@@ -329,7 +338,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- CRM 客户关系（crm.view）----
-    Route::prefix('crm')->name('crm.')->middleware('permission:crm.view')->group(function () {
+    Route::prefix('crm')->name('crm.')->middleware(['permission:crm.view','plan:pro'])->group(function () {
         Route::get('/', [CrmController::class, 'index'])->name('index');
         // 线索
         Route::get('/leads', [CrmController::class, 'leads'])->name('leads');
@@ -349,7 +358,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- PM 项目管理（pm.view） ----
-    Route::prefix('pm')->name('pm.')->middleware('permission:pm.view')->group(function () {
+    Route::prefix('pm')->name('pm.')->middleware(['permission:pm.view','plan:pro'])->group(function () {
         Route::get('/', [PmController::class, 'index'])->name('index');
         Route::get('/create', [PmController::class, 'create'])->name('create');
         Route::post('/', [PmController::class, 'store'])->name('store');
@@ -367,7 +376,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- OA 办公（oa.view） ----
-    Route::prefix('oa')->name('oa.')->middleware('permission:oa.view')->group(function () {
+    Route::prefix('oa')->name('oa.')->middleware(['permission:oa.view','plan:pro'])->group(function () {
         Route::get('/', [OaController::class, 'index'])->name('index');
         // 公告
         Route::get('/announcements', [OaController::class, 'announcements'])->name('announcements');
@@ -390,7 +399,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- ADM 行政 · 资产管理（adm.view） ----
-    Route::prefix('adm')->name('adm.')->middleware('permission:adm.view')->group(function () {
+    Route::prefix('adm')->name('adm.')->middleware(['permission:adm.view','plan:pro'])->group(function () {
         Route::get('/', [AdmController::class, 'index'])->name('index');
         Route::get('/create', [AdmController::class, 'create'])->name('create');
         Route::post('/', [AdmController::class, 'store'])->name('store');
@@ -406,7 +415,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- MES 制造执行（mes.view） ----
-    Route::prefix('mes')->name('mes.')->middleware('permission:mes.view')->group(function () {
+    Route::prefix('mes')->name('mes.')->middleware(['permission:mes.view','plan:pro'])->group(function () {
         Route::get('/', [MesController::class, 'index'])->name('index');
         Route::get('/create', [MesController::class, 'create'])->name('create');
         Route::post('/', [MesController::class, 'store'])->name('store');
@@ -426,7 +435,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- 人力资源（hr.view） ----
-    Route::prefix('hr')->name('hr.')->middleware('permission:hr.view')->group(function () {
+    Route::prefix('hr')->name('hr.')->middleware(['permission:hr.view','plan:pro'])->group(function () {
         // 员工档案
         Route::get('/', [HrController::class, 'index'])->name('index');
         Route::get('/employees/create', [HrController::class, 'employeeCreate'])->name('employees.create');
@@ -448,7 +457,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- 薪资管理（hr.salary.view） ----
-    Route::prefix('hr/salary')->name('hr.salary.')->middleware('permission:hr.salary.view')->group(function () {
+    Route::prefix('hr/salary')->name('hr.salary.')->middleware(['permission:hr.salary.view','plan:pro'])->group(function () {
         Route::get('/', [SalaryController::class, 'index'])->name('index');
         Route::get('/create', [SalaryController::class, 'create'])->name('create');
         Route::post('/', [SalaryController::class, 'store'])->name('store');
@@ -460,7 +469,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- 多班次考勤（hr.shift.view） ----
-    Route::prefix('hr/shifts')->name('hr.shifts.')->middleware('permission:hr.shift.view')->group(function () {
+    Route::prefix('hr/shifts')->name('hr.shifts.')->middleware(['permission:hr.shift.view','plan:pro'])->group(function () {
         // 班次定义
         Route::get('/', [HrShiftController::class, 'shifts'])->name('index');
         Route::get('/create', [HrShiftController::class, 'shiftCreate'])->name('create');
@@ -480,7 +489,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- 招聘管理（hr.recruit.view） ----
-    Route::prefix('recruit')->name('recruit.')->middleware('permission:hr.recruit.view')->group(function () {
+    Route::prefix('recruit')->name('recruit.')->middleware(['permission:hr.recruit.view','plan:pro'])->group(function () {
         // 看板
         Route::get('/', [RecruitController::class, 'index'])->name('index');
         // 职位
@@ -505,7 +514,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- 云售后（aftersale.view） ----
-    Route::prefix('aftersale')->name('aftersale.')->middleware('permission:aftersale.view')->group(function () {
+    Route::prefix('aftersale')->name('aftersale.')->middleware(['permission:aftersale.view','plan:pro'])->group(function () {
         Route::get('/', [AfterSaleController::class, 'index'])->name('index');
         Route::get('/create', [AfterSaleController::class, 'create'])->name('create');
         Route::post('/', [AfterSaleController::class, 'store'])->name('store');
@@ -518,7 +527,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- 论坛（forum.view） ----
-    Route::prefix('forum')->name('forum.')->middleware('permission:forum.view')->group(function () {
+    Route::prefix('forum')->name('forum.')->middleware(['permission:forum.view','plan:pro'])->group(function () {
         Route::get('/', [ForumController::class, 'index'])->name('index');
         Route::get('/board/{board}', [ForumController::class, 'board'])->name('board');
         Route::get('/create', [ForumController::class, 'create'])->name('create');
@@ -531,7 +540,7 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- 问卷（survey.view） ----
-    Route::prefix('survey')->name('survey.')->middleware('permission:survey.view')->group(function () {
+    Route::prefix('survey')->name('survey.')->middleware(['permission:survey.view','plan:pro'])->group(function () {
         Route::get('/', [SurveyController::class, 'index'])->name('index');
         Route::get('/create', [SurveyController::class, 'create'])->name('create');
         Route::post('/', [SurveyController::class, 'store'])->name('store');
@@ -563,13 +572,13 @@ Route::middleware('auth')->group(function () {
     });
 
     // ---- AI 经营助手（ai.view） ----
-    Route::prefix('ai')->name('ai.')->middleware('permission:ai.view')->group(function () {
+    Route::prefix('ai')->name('ai.')->middleware(['permission:ai.view','plan:enterprise'])->group(function () {
         Route::get('/', [AiController::class, 'index'])->name('index');
         Route::post('/ask', [AiController::class, 'ask'])->name('ask');
     });
 
     // ---- 商城（mall.view，仅管理员） ----
-    Route::prefix('mall')->name('mall.')->middleware('permission:mall.view')->group(function () {
+    Route::prefix('mall')->name('mall.')->middleware(['permission:mall.view','plan:enterprise'])->group(function () {
         // 商品上架（后台管理）
         Route::get('/', [MallController::class, 'products'])->name('products.index');
         Route::get('/create', [MallController::class, 'productCreate'])->name('products.create');
