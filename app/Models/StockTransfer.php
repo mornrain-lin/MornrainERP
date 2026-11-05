@@ -5,8 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+use App\Models\Traits\BelongsToOrganization;
 class StockTransfer extends Model
 {
+    use BelongsToOrganization;
+
     public const STATUS_PENDING = 'pending';
     public const STATUS_IN_TRANSIT = 'in_transit';
     public const STATUS_DONE = 'done';

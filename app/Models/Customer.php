@@ -6,9 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+use App\Models\Traits\BelongsToOrganization;
 class Customer extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     public const LEVEL_NORMAL = 'normal';
     public const LEVEL_VIP = 'vip';

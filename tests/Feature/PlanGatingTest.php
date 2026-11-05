@@ -17,7 +17,7 @@ use Tests\TestCase;
  *
  *  1. LicenseService 门禁引擎（fail-closed）：定级、激活、过期回落、无效/篡改
  *     拒绝、解除激活回落免费版；
- *  2. premium.locked 锁定桩 + 激活端点：未登录 401、登录后展示升级引导页、
+ *  2. premium.locked 锁定桩 + 激活端点：未登录跳登录页、登录后展示升级引导页、
  *     激活端点可改变当前套餐；
  *  3. 菜单策略：私有包未安装时，收费项以「升级」入口常驻侧边栏（不再隐藏，
  *     也不暴露任何收费逻辑），其链接指向 premium.locked。
@@ -116,7 +116,9 @@ class PlanGatingTest extends TestCase
 
     public function test_locked_stub_requires_authentication(): void
     {
-        $this->get('/premium/locked/crm')->assertStatus(401);
+        // premium.locked 位于 auth 组内，未登录时 auth 中间件先于控制器生效，
+        // 因此实际行为是重定向到登录页（控制器内的 abort_unless 是冗余防御）。
+        $this->get('/premium/locked/crm')->assertRedirect('/login');
     }
 
     public function test_locked_stub_renders_upgrade_page(): void

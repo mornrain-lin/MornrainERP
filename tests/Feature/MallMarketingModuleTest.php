@@ -20,6 +20,12 @@ class MallMarketingModuleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (! \App\Support\Premium::installed()) {
+            $this->markTestSkipped(
+                '收费私有包 mornrain/erp-premium 未安装：该模块已随「模型一」移出公开仓库，'
+                .'本测试须在已安装私有包的环境运行。'
+            );
+        }
         DB::table('mall_order_items')->delete();
         DB::table('mall_reviews')->delete();
         DB::table('mall_carts')->delete();

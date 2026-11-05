@@ -11,6 +11,17 @@ use Tests\TestCase;
 
 class SurveyModuleTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (! \App\Support\Premium::installed()) {
+            $this->markTestSkipped(
+                '收费私有包 mornrain/erp-premium 未安装：该模块已随「模型一」移出公开仓库，'
+                .'本测试须在已安装私有包的环境运行。'
+            );
+        }
+    }
+
     private static ?User $staffUser = null;
 
     private function admin(): User

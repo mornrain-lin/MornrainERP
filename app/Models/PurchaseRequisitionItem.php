@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Traits\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PurchaseRequisitionItem extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     protected $fillable = [
         'requisition_id', 'product_id', 'sku', 'product_name',

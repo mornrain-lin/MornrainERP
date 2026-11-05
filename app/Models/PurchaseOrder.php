@@ -8,9 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+use App\Models\Traits\BelongsToOrganization;
 class PurchaseOrder extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     protected $fillable = [
         'po_no', 'supplier_id', 'status', 'order_date', 'expected_at',

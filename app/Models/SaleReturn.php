@@ -7,9 +7,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+use App\Models\Traits\BelongsToOrganization;
 class SaleReturn extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     public const STATUS_PENDING = 'pending';   // 待入库
     public const STATUS_STOCKED = 'stocked';   // 已入库（货已回仓）

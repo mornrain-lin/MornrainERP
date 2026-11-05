@@ -6,9 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+use App\Models\Traits\BelongsToOrganization;
 class OrderItem extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     protected $fillable = [
         'order_id', 'product_id', 'sku', 'product_name', 'quantity',

@@ -6,9 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+use App\Models\Traits\BelongsToOrganization;
 class FinancePrepayment extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     public const DIRECTION_OUT = 'out'; // 预付供应商款
     public const DIRECTION_IN = 'in';   // 预收客户款

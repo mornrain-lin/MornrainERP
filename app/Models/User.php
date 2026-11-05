@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Organization;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Hash;
@@ -22,7 +24,7 @@ class User extends Authenticatable
     public const ROLE_STAFF = 'staff';
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'is_active', 'last_login_at',
+        'name', 'email', 'password', 'role', 'is_active', 'last_login_at', 'organization_id',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -41,6 +43,17 @@ class User extends Authenticatable
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, 'role_user');
+    }
+
+    /** 归属组织（默认作用域来源；管理员可跨组织查看） */
+    public function organization(): BelongsTo
+    {
+        return $this->belongsTo(Organization::class, 'organization_id');
+    }
+
+    public function homeOrg(): ?Organization
+    {
+        return $this->organization_id ? Organization::find($this->organization_id) : null;
     }
 
     /** 是否拥有某权限点（admin / 超级角色恒 true） */

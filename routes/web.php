@@ -3,6 +3,8 @@
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\OrgSwitchController;
 use App\Http\Controllers\PremiumStubController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\InventoryController;
@@ -48,12 +50,26 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // ---- 后台（需登录） ----
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'org.context'])->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
     // ---- 收费模块锁定桩（未安装私有包时展示升级页）----
     Route::get('premium/locked/{module}', [PremiumStubController::class, 'show'])->name('premium.locked');
+
+    // ---- 组织切换（当前会话作用域）----
+    Route::post('/org/switch', [OrgSwitchController::class, 'switch'])->name('org.switch');
+
+    // ---- 组织架构管理（org.manage）----
+    Route::prefix('organizations')->name('organizations.')->middleware('permission:org.manage')->group(function () {
+        Route::get('/', [OrganizationController::class, 'index'])->name('index');
+        Route::get('/create', [OrganizationController::class, 'create'])->name('create');
+        Route::post('/', [OrganizationController::class, 'store'])->name('store');
+        Route::get('/rebuild', [OrganizationController::class, 'rebuild'])->name('rebuild');
+        Route::get('/{organization}/edit', [OrganizationController::class, 'edit'])->name('edit');
+        Route::put('/{organization}', [OrganizationController::class, 'update'])->name('update');
+        Route::delete('/{organization}', [OrganizationController::class, 'destroy'])->name('destroy');
+    });
 
     // ---- 产品路线图 / 模块总览（全员可见）----
     Route::get('/roadmap', [RoadmapController::class, 'index'])->name('roadmap');

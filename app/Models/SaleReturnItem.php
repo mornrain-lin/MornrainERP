@@ -6,9 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+use App\Models\Traits\BelongsToOrganization;
 class SaleReturnItem extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     protected $fillable = [
         'sale_return_id', 'sale_order_item_id', 'product_id',

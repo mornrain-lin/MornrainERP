@@ -7,6 +7,17 @@ use App\Models\User;
 
 class RecruitModuleTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (! \App\Support\Premium::installed()) {
+            $this->markTestSkipped(
+                '收费私有包 mornrain/erp-premium 未安装：该模块已随「模型一」移出公开仓库，'
+                .'本测试须在已安装私有包的环境运行。'
+            );
+        }
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get('/recruit')->assertRedirect('/login');

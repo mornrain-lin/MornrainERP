@@ -94,6 +94,26 @@
                 @endif
             </div>
             <div class="topbar-right">
+                @if (auth()->check() && \Illuminate\Support\Facades\Schema::hasTable('organizations'))
+                    @php
+                        $canAll = \App\Support\OrgContext::canViewAll(auth()->user());
+                        $accessibleIds = \App\Support\OrgContext::accessibleOrgIds(auth()->user());
+                        $orgs = \App\Models\Organization::whereIn('id', $accessibleIds)->orderBy('level')->orderBy('sort')->orderBy('id')->get();
+                        $current = \App\Support\OrgContext::isAll() ? 'all' : \App\Support\OrgContext::id();
+                    @endphp
+                    <form method="post" action="{{ route('org.switch') }}" class="org-switch" title="切换当前组织作用域">
+                        @csrf
+                        <span class="org-switch-label">组织</span>
+                        <select name="org_id" onchange="this.form.submit()">
+                            @if ($canAll)
+                                <option value="all" @selected($current === 'all')>全部组织</option>
+                            @endif
+                            @foreach ($orgs as $o)
+                                <option value="{{ $o->id }}" @selected($current === $o->id)>{{ str_repeat('　', $o->level) }}{{ $o->name }}</option>
+                            @endforeach
+                        </select>
+                    </form>
+                @endif
                 @yield('actions')
                 <div class="user-chip">
                     <span class="avatar">{{ mb_substr(auth()->user()?->name ?? 'U', 0, 1) }}</span>

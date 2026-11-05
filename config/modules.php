@@ -110,6 +110,7 @@ return [
             ['name' => '角色权限', 'icon' => '🔐', 'route' => 'roles.index', 'admin' => true, 'status' => 'ready'],
             ['name' => '系统参数', 'icon' => '⚙', 'route' => 'settings.index', 'admin' => true, 'status' => 'ready'],
             ['name' => '菜单管理', 'icon' => '📑', 'route' => 'menus.index', 'admin' => true, 'status' => 'ready'],
+            ['name' => '组织架构', 'icon' => '🏢', 'route' => 'organizations.index', 'admin' => true, 'permission' => 'org.manage', 'status' => 'ready'],
         ],
     ],
 

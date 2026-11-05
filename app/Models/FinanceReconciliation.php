@@ -6,9 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+use App\Models\Traits\BelongsToOrganization;
 class FinanceReconciliation extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     public const STATUS_BALANCED = 'balanced';
     public const STATUS_DIFF = 'diff';

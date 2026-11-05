@@ -4,9 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Traits\BelongsToOrganization;
 
 class Assembly extends Model
 {
+    use BelongsToOrganization;
+
     public const TYPE_ASSEMBLE = 'assemble';     // 组装：耗用子件 -> 产出成品
     public const TYPE_DISASSEMBLE = 'disassemble'; // 拆卸：耗用成品 -> 产出子件
 

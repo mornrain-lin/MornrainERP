@@ -76,5 +76,7 @@ return [
         'sync.manage' => '平台对接与拉单',
         'users.manage' => '账号管理',
         'audit.view' => '操作审计查看',
+        'org.manage' => '组织架构维护（组织树增删改）',
+        'org.view_all' => '跨组织查看全部业务数据',
     ],
 ];

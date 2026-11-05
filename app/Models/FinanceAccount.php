@@ -6,9 +6,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+use App\Models\Traits\BelongsToOrganization;
 class FinanceAccount extends Model
 {
     use HasFactory;
+    use BelongsToOrganization;
 
     public const TYPE_CASH = 'cash';
     public const TYPE_BANK = 'bank';
