@@ -2,8 +2,10 @@
 
 namespace Tests\Concerns;
 
+use App\Models\ConsolidationSnapshot;
 use App\Models\FinanceAccount;
 use App\Models\FinanceFlow;
+use App\Models\OrgIntercompanyInventory;
 use App\Models\OrgIntercompanyTransaction;
 use App\Models\Organization;
 use App\Models\User;
@@ -116,6 +118,29 @@ trait OrgFixture
         ]);
     }
 
+    /**
+     * 甲 → 乙 的存货内部交易（未实现利润来源）。
+     * unrealized_profit = (amount − cost) × unsold_ratio
+     */
+    protected function orgInventory(array $f, float $amount, float $cost, float $unsoldRatio): OrgIntercompanyInventory
+    {
+        [$from, $to] = $this->orgPeriod();
+        $profit = round($amount - $cost, 2);
+
+        return OrgIntercompanyInventory::create([
+            'period_from' => $from,
+            'period_to' => $to,
+            'seller_org_id' => (int) $f['a']->id,
+            'buyer_org_id' => (int) $f['b']->id,
+            'amount' => $amount,
+            'cost' => $cost,
+            'profit' => $profit,
+            'unsold_ratio' => $unsoldRatio,
+            'unrealized_profit' => round($profit * $unsoldRatio, 2),
+            'note' => '合并核算测试',
+        ]);
+    }
+
     protected function orgReport(int $rootId): array
     {
         [$from, $to] = $this->orgPeriod();
@@ -164,6 +189,11 @@ trait OrgFixture
             }
             DB::table('finance_flows')->whereIn('organization_id', $orgIds)->delete();
             DB::table('finance_accounts')->whereIn('organization_id', $orgIds)->delete();
+            DB::table('org_intercompany_inventory')
+                ->whereIn('seller_org_id', $orgIds)
+                ->orWhereIn('buyer_org_id', $orgIds)
+                ->delete();
+            DB::table('consolidation_snapshots')->whereIn('root_org_id', $orgIds)->delete();
             Organization::whereIn('id', $orgIds)->delete();
         }
 

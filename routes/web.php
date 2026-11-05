@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConsolidationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\IntercompanyController;
+use App\Http\Controllers\InventoryUnrealizedController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrgSwitchController;
 use App\Http\Controllers\PremiumStubController;
@@ -172,6 +173,12 @@ Route::middleware(['auth', 'org.context'])->group(function () {
         ->middleware('permission:consolidation.view')->group(function () {
             Route::get('/', [ConsolidationController::class, 'index'])->name('index');
             Route::get('export', [ConsolidationController::class, 'export'])->name('export');
+            Route::get('snapshots', [ConsolidationController::class, 'snapshots'])->name('snapshots');
+            Route::post('snapshot', [ConsolidationController::class, 'snapshot'])->name('snapshot.store');
+            Route::get('snapshot/{snapshot}', [ConsolidationController::class, 'showSnapshot'])->name('snapshot.show');
+            Route::get('inventory-unrealized', [InventoryUnrealizedController::class, 'index'])->name('inventory');
+            Route::post('inventory-unrealized', [InventoryUnrealizedController::class, 'store'])->name('inventory.store');
+            Route::delete('inventory-unrealized/{inventory}', [InventoryUnrealizedController::class, 'destroy'])->name('inventory.destroy');
         });
 
     Route::prefix('intercompany')->name('intercompany.')

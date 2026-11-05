@@ -33,7 +33,7 @@ class Organization extends Model
     ];
 
     protected $fillable = [
-        'parent_id', 'type', 'name', 'code', 'level', 'path', 'sort', 'status',
+        'parent_id', 'type', 'name', 'code', 'level', 'path', 'sort', 'status', 'ownership_pct',
     ];
 
     protected $casts = [
@@ -41,6 +41,7 @@ class Organization extends Model
         'level' => 'integer',
         'sort' => 'integer',
         'status' => 'integer',
+        'ownership_pct' => 'float',
     ];
 
     // ---------------- relations ----------------
@@ -75,6 +76,39 @@ class Organization extends Model
     public function typeLabel(): string
     {
         return self::TYPES[$this->type] ?? $this->type;
+    }
+
+    /**
+     * 集团（终极母公司）对该组织的合并持股比例（%）。
+     *
+     * = 该组织「被直接母公司持有的比例」，沿「父 → 祖父 → … → 根」逐层连乘，
+     *   根集团自身视为 100%（被自己持有），不参与连乘。例如：
+     *     集团 → 甲（母公司持股 80%）→ 乙（甲持股 100%）
+     *       ⇒ 集团对乙的持股 = 80% × 100% = 80%。
+     *   根集团自身祖先为空、且自乘时跳过根 → 返回 100（100% 集团内）。
+     * 用于合并报表拆分「归属于母公司」与「少数股东」损益。
+     */
+    public function groupOwnershipPct(): float
+    {
+        $pct = 1.0;
+
+        // 完整链：祖先（含根，不含自身）+ 自身
+        $chain = $this->ancestorIds();
+        $chain[] = $this->id;
+
+        foreach ($chain as $id) {
+            $node = ($id === $this->id) ? $this : self::find($id);
+            if (! $node) {
+                continue;
+            }
+            // 根集团（无父）视为自身持有 100%，不参与连乘
+            if ($node->parent_id === null) {
+                continue;
+            }
+            $pct *= ((float) ($node->ownership_pct ?? 100)) / 100.0;
+        }
+
+        return round($pct * 100, 2);
     }
 
     // ---------------- 树辅助 ----------------

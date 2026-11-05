@@ -5,6 +5,7 @@
 
 @section('actions')
     <a class="btn" href="{{ route('intercompany.index') }}">内部往来登记</a>
+    <a class="btn" href="{{ route('consolidation.inventory') }}">未实现利润登记</a>
     <a class="btn btn-primary" href="{{ route('consolidation.export', ['root_org_id' => $rootId, 'date_from' => $report['from'], 'date_to' => $report['to']]) }}">⇪ 导出 CSV</a>
 @endsection
 
@@ -55,6 +56,16 @@
             <div class="kpi-label">期末资金余额</div>
             <div class="kpi-value">¥{{ number_format($t['balance'], 2) }}</div>
             <div class="kpi-foot">时点值 · 各组织账户直接相加</div>
+        </div>
+        <div class="kpi">
+            <div class="kpi-label">少数股东损益</div>
+            <div class="kpi-value">¥{{ number_format($t['minority_interest'], 2) }}</div>
+            <div class="kpi-foot">非控股股东应享</div>
+        </div>
+        <div class="kpi kpi-accent {{ ($t['net_attributable'] ?? 0) >= 0 ? 'green' : 'red' }}">
+            <div class="kpi-label">归母净利润</div>
+            <div class="kpi-value {{ ($t['net_attributable'] ?? 0) >= 0 ? 'up' : 'down' }}">¥{{ number_format($t['net_attributable'] ?? $t['net'], 2) }}</div>
+            <div class="kpi-foot">归属于母公司股东</div>
         </div>
     </div>
 
@@ -151,6 +162,103 @@
         </div>
     </div>
 
+    <div class="card">
+        <div class="card-head">
+            <h2 class="card-title">少数股东权益</h2>
+            <span class="muted small">非全资子公司按集团持股比例拆分归母与少数股东损益</span>
+        </div>
+        <div class="card-body tight">
+            <div class="table-wrap">
+                <table class="tbl">
+                    <thead>
+                    <tr>
+                        <th>组织</th><th>层级</th>
+                        <th class="num">集团持股%</th><th class="num">子公司净利润</th><th class="num">少数股东损益</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse ($report['minority']['items'] as $m)
+                        <tr>
+                            <td class="strong">{{ $m['org_name'] }}</td>
+                            <td class="muted">{{ $m['type'] }}</td>
+                            <td class="num">{{ number_format($m['group_ownership_pct'], 2) }}%</td>
+                            <td class="num">¥{{ number_format($m['net'], 2) }}</td>
+                            <td class="num down">− ¥{{ number_format($m['minority_net'], 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5"><div class="empty">范围内组织均为全资持有，无少数股东损益</div></td></tr>
+                    @endforelse
+                    @if ($report['minority']['total'] != 0)
+                        <tfoot>
+                        <tr>
+                            <td colspan="4" class="strong">少数股东损益合计</td>
+                            <td class="num down strong">− ¥{{ number_format($report['minority']['total'], 2) }}</td>
+                        </tr>
+                        </tfoot>
+                    @endif
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2 class="card-title">内部未实现利润（存货）</h2>
+            <span class="muted small">期末仍留存在下游的内部交易毛利需从合并中抵消</span>
+        </div>
+        <div class="card-body tight">
+            <div class="table-wrap">
+                <table class="tbl">
+                    <thead>
+                    <tr>
+                        <th>卖方</th><th>买方</th>
+                        <th class="num">售价</th><th class="num">成本</th><th class="num">毛利</th>
+                        <th class="num">未售比例</th><th class="num">未实现利润（抵消）</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    @forelse ($report['unrealized']['items'] as $u)
+                        <tr>
+                            <td>{{ $u['seller'] }}</td>
+                            <td>{{ $u['buyer'] }}</td>
+                            <td class="num">¥{{ number_format($u['amount'], 2) }}</td>
+                            <td class="num">¥{{ number_format($u['cost'], 2) }}</td>
+                            <td class="num">¥{{ number_format($u['profit'], 2) }}</td>
+                            <td class="num">{{ number_format($u['unsold_ratio'] * 100, 1) }}%</td>
+                            <td class="num down">− ¥{{ number_format($u['unrealized_profit'], 2) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="7"><div class="empty">本期无内部存货交易，或未登记未实现利润</div></td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="small muted" style="margin-top:8px">
+                期初未实现利润 <strong>¥{{ number_format($report['unrealized']['opening'], 2) }}</strong> ·
+                期末未实现利润 <strong>− ¥{{ number_format($report['unrealized']['closing'], 2) }}</strong> ·
+                本期实现（加回合并净利润） <strong class="up">+ ¥{{ number_format($report['unrealized']['realized'], 2) }}</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-head">
+            <h2 class="card-title">合并快照</h2>
+            <span class="muted small">固化本期合并结果，便于审计留档与跨期对比</span>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{{ route('consolidation.snapshot.store') }}" style="display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap">
+                @csrf
+                <input type="hidden" name="root_org_id" value="{{ $rootId }}">
+                <input type="hidden" name="date_from" value="{{ $report['from'] }}">
+                <input type="hidden" name="date_to" value="{{ $report['to'] }}">
+                <button class="btn btn-sm btn-primary" type="submit">保存当前合并快照</button>
+                <a class="btn btn-sm" href="{{ route('consolidation.snapshots', ['root_org_id' => $rootId]) }}">查看历史快照</a>
+            </form>
+        </div>
+    </div>
+
     <div class="grid grid-2">
         <div class="card">
             <div class="card-head"><h2 class="card-title">分类科目（抵消后）</h2></div>
@@ -243,7 +351,10 @@
             <div>· <strong>抵消规则</strong>：仅「已登记且两端都在合并范围内」的内部往来会成对剔除其镜像流水；只有一端在范围内时保留该端，视同对外往来；手工流水一律不抵消。</div>
             <div>· <strong>币别</strong>：按流水币别折算为 {{ $report['currency'] }}；当前系统统一 CNY，未配置汇率的外币会直接报错而非静默算错。</div>
             <div>· <strong>资金余额</strong>：时点值，各组织账户余额直接相加；内部往来在余额层面天然净额为零，不额外抵消。</div>
-            <div>· <strong>独立性</strong>：合并报表是只读视图，不改动任何组织的独立账簿；各组织原有的总览、台账、财务报表口径保持不变。</div>
+            <div>· <strong>少数股东</strong>：子公司按「集团持股比例」（组织路径上各祖先 ownership_pct 之积）拆分；归母净利润 = 合并净利润 − 少数股东损益。</div>
+            <div>· <strong>内部未实现利润</strong>：组织间存货交易期末仍留存在下游的部分，其内含毛利须从合并净利润与存货中抵减；仅当买卖双方都在合并范围内才抵消，只有一端在内视为对外交易（已实现）。</div>
+            <div>· <strong>跨期抵消</strong>：取上一期快照留存的「期末未实现利润」作为本期期初；期初大于期末（存货对外售出）的差额即本期实现，加回合并净利润。</div>
+            <div>· <strong>独立性</strong>：合并报表及快照都是只读视图，不改动任何组织的独立账簿；各组织原有的总览、台账、财务报表口径保持不变。</div>
             <div>· <strong>期间</strong>：按流水发生日（occurred_on）归属，单次跨度上限 {{ config('consolidation.max_period_days', 366) }} 天。</div>
         </div>
     </div>

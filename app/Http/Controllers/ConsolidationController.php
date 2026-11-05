@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ConsolidationSnapshot;
 use App\Services\Consolidation\ConsolidationService;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -105,6 +106,47 @@ class ConsolidationController extends Controller
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
+    /** 保存当前合并快照（固化结果，便于审计留档与跨期对比） */
+    public function snapshot(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        [$rootId] = $this->resolveRoot($request);
+        [$from, $to] = $this->consolidation->normalizePeriod(
+            $request->input('date_from'),
+            $request->input('date_to'),
+        );
+
+        $this->consolidation->snapshot($rootId, $from, $to, $request->user()?->id);
+
+        return redirect()
+            ->route('consolidation.index', ['root_org_id' => $rootId, 'date_from' => $from, 'date_to' => $to])
+            ->with('ok', "已保存合并快照（{$from} ~ {$to}）");
+    }
+
+    /** 某合并根节点的快照列表 */
+    public function snapshots(Request $request)
+    {
+        [$rootId, $candidates] = $this->resolveRoot($request);
+
+        $snapshots = $this->consolidation->snapshotsFor($rootId);
+
+        return view('consolidation.snapshots', compact('snapshots', 'candidates', 'rootId'));
+    }
+
+    /** 查看某一合并快照（只读回放固化结果） */
+    public function showSnapshot(Request $request, ConsolidationSnapshot $snapshot)
+    {
+        $user = $request->user();
+        abort_unless(
+            $this->consolidation->userCanUseRoot($user, (int) $snapshot->root_org_id),
+            403,
+            '该快照所属合并根节点不在当前账号可访问的组织范围内'
+        );
+
+        $data = $snapshot->report_data ?? [];
+
+        return view('consolidation.snapshot', compact('snapshot', 'data'));
+    }
+
     /** @return array{0: int, 1: \Illuminate\Support\Collection} */
     private function resolveRoot(Request $request): array
     {
@@ -113,7 +155,7 @@ class ConsolidationController extends Controller
 
         abort_if($candidates->isEmpty(), 403, '当前账号没有可访问的组织');
 
-        $picked = $request->query('root_org_id');
+        $picked = $request->input('root_org_id');
         $rootId = is_numeric($picked) ? (int) $picked : (int) $candidates->first()->id;
 
         abort_unless(

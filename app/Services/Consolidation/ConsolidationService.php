@@ -2,8 +2,10 @@
 
 namespace App\Services\Consolidation;
 
+use App\Models\ConsolidationSnapshot;
 use App\Models\FinanceAccount;
 use App\Models\FinanceFlow;
+use App\Models\OrgIntercompanyInventory;
 use App\Models\OrgIntercompanyTransaction;
 use App\Models\Organization;
 use App\Models\User;
@@ -242,6 +244,72 @@ class ConsolidationService
         }
         unset($row);
 
+        // ---- 4.5 少数股东权益 / 内部未实现利润 / 跨期抵消（深化口径） ----
+        // 少数股东：按「集团持股比例」拆分各子公司净利润
+        $minorityItems = [];
+        $totalMinority = 0.0;
+        foreach ($rows as &$row) {
+            $org = $row['org'];
+            $groupOwn = (float) $org->groupOwnershipPct();
+            $row['group_ownership_pct'] = $groupOwn;
+            $row['ownership_pct'] = (float) ($org->ownership_pct ?? 100);
+            $minorityPct = max(0.0, (100.0 - $groupOwn) / 100.0);
+            $row['minority_net'] = round($row['net'] * $minorityPct, 2);
+            if ($row['minority_net'] != 0.0) {
+                $minorityItems[] = [
+                    'org_id' => (int) $org->id,
+                    'org_name' => $org->name,
+                    'type' => $org->typeLabel(),
+                    'group_ownership_pct' => $groupOwn,
+                    'net' => $row['net'],
+                    'minority_net' => $row['minority_net'],
+                ];
+                $totalMinority += $row['minority_net'];
+            }
+        }
+        unset($row);
+        $totalMinority = round($totalMinority, 2);
+
+        // 内部未实现利润（存货）：期末仍留存在下游的内部交易毛利需抵消
+        $invEntries = OrgIntercompanyInventory::inPeriod($from, $to)
+            ->whereIn('seller_org_id', $orgIds)
+            ->whereIn('buyer_org_id', $orgIds)
+            ->get();
+        $unrealizedItems = [];
+        $closingUnrealized = 0.0;
+        foreach ($invEntries as $inv) {
+            // 只有双方都在合并范围内才抵消；仅一端在内视为对外交易（已实现）
+            if (! (in_array((int) $inv->seller_org_id, $orgIds, true)
+                && in_array((int) $inv->buyer_org_id, $orgIds, true))) {
+                continue;
+            }
+            $elim = (float) $inv->unrealized_profit;
+            $closingUnrealized += $elim;
+            $unrealizedItems[] = [
+                'id' => (int) $inv->id,
+                'seller' => $orgNames[$inv->seller_org_id] ?? '—',
+                'buyer' => $orgNames[$inv->buyer_org_id] ?? '—',
+                'amount' => (float) $inv->amount,
+                'cost' => (float) $inv->cost,
+                'profit' => (float) $inv->profit,
+                'unsold_ratio' => (float) $inv->unsold_ratio,
+                'unrealized_profit' => $elim,
+            ];
+        }
+        $closingUnrealized = round($closingUnrealized, 2);
+
+        // 跨期抵消：读取上一期快照留存的「期末未实现利润」作为本期期初；
+        // 期初 > 期末（存货对外售出）的差额即本期实现，加回合并净利润。
+        $openingUnrealized = 0.0;
+        $prior = ConsolidationSnapshot::where('root_org_id', $rootOrgId)
+            ->where('period_to', '<', $from)
+            ->orderByDesc('period_to')
+            ->first();
+        if ($prior && is_array($prior->report_data)) {
+            $openingUnrealized = (float) ($prior->report_data['closing_unrealized'] ?? 0.0);
+        }
+        $realized = round(max(0.0, $openingUnrealized - $closingUnrealized), 2);
+
         // ---- 5. 分类科目汇总（抵消后） ----
         $grossByCat = [];
         $elimByCat = [];
@@ -312,6 +380,15 @@ class ConsolidationService
             'org_count' => count($rows),
         ];
 
+        // 合并深化调整：净利润 = 基础净额 − 期末未实现利润 + 本期实现
+        $consolidatedNet = round((float) $totals['net'] - $closingUnrealized + $realized, 2);
+        $totals['net'] = $consolidatedNet;
+        $totals['minority_interest'] = $totalMinority;
+        $totals['net_attributable'] = round($consolidatedNet - $totalMinority, 2);
+        $totals['unrealized_opening'] = $openingUnrealized;
+        $totals['unrealized_closing'] = $closingUnrealized;
+        $totals['unrealized_realized'] = $realized;
+
         return [
             'root' => $scope['root'],
             'orgs' => $orgs,
@@ -327,7 +404,88 @@ class ConsolidationService
             'external' => $external,
             'balances' => $balances,
             'activeFlows' => $activeFlows,
+            'minority' => [
+                'items' => $minorityItems,
+                'total' => $totalMinority,
+                'attributable_to_parent' => $totals['net_attributable'] ?? (float) ($totals['net'] ?? 0),
+            ],
+            'unrealized' => [
+                'items' => $unrealizedItems,
+                'opening' => $openingUnrealized,
+                'closing' => $closingUnrealized,
+                'realized' => $realized,
+                'elimination' => $closingUnrealized,
+            ],
         ];
+    }
+
+    /**
+     * 保存合并快照：构建报表并把可序列化摘要写入 consolidation_snapshots。
+     */
+    public function snapshot(int $rootOrgId, string $from, string $to, ?int $userId): ConsolidationSnapshot
+    {
+        [$from, $to] = $this->normalizePeriod($from, $to);
+        $report = $this->build($rootOrgId, $from, $to);
+        $data = $this->snapshotData($report);
+
+        return ConsolidationSnapshot::create([
+            'root_org_id' => $rootOrgId,
+            'period_from' => $from,
+            'period_to' => $to,
+            'generated_by' => $userId,
+            'report_data' => $data,
+        ]);
+    }
+
+    /** 把含模型的报表转换成纯数组（可 JSON 序列化、跨库一致） */
+    public function snapshotData(array $report): array
+    {
+        return [
+            'root_org_id' => (int) $report['root']->id,
+            'root_name' => $report['root']->name,
+            'from' => $report['from'],
+            'to' => $report['to'],
+            'currency' => $report['currency'],
+            'totals' => $report['totals'],
+            'minority' => $report['minority'],
+            'unrealized' => $report['unrealized'],
+            'closing_unrealized' => $report['unrealized']['closing'],
+            'rows' => array_map(function ($r) {
+                return [
+                    'org_id' => (int) $r['org']->id,
+                    'org_name' => $r['org']->name,
+                    'type' => $r['org']->typeLabel(),
+                    'gross_income' => $r['gross_income'],
+                    'gross_expense' => $r['gross_expense'],
+                    'income' => $r['income'],
+                    'expense' => $r['expense'],
+                    'net' => $r['net'],
+                    'balance' => $r['balance'],
+                    'group_ownership_pct' => $r['group_ownership_pct'] ?? 100.0,
+                    'minority_net' => $r['minority_net'] ?? 0.0,
+                ];
+            }, $report['rows']),
+            'eliminations' => array_map(fn ($e) => [
+                'txn_no' => $e['txn']->txn_no,
+                'from' => $e['from'],
+                'to' => $e['to'],
+                'category' => $e['category'],
+                'amount' => $e['amount'],
+            ], $report['eliminations']),
+            'external' => array_map(fn ($e) => [
+                'txn_no' => $e['txn']->txn_no,
+                'from' => $e['from'],
+                'to' => $e['to'],
+                'amount' => $e['amount'],
+            ], $report['external']),
+        ];
+    }
+
+    /** 某合并根节点的全部快照（最新在前） */
+    public function snapshotsFor(int $rootOrgId): Collection
+    {
+        return ConsolidationSnapshot::where('root_org_id', $rootOrgId)
+            ->orderByDesc('period_to')->orderByDesc('id')->get();
     }
 
     /** 按方向汇总（自动折算本位币） */
