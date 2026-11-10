@@ -118,7 +118,7 @@ GITHUB_TOKEN=<你的令牌> ./scripts/install-premium.sh
 - `app/Support/Premium.php::installed()` 用于判断私有包是否安装，从而切换菜单锁定态。
 - 本文件与 `packages/mornrain/erp-premium/README.md` 需保持同步更新。
 
-> **本仓库身份**：`mornrain-lin/MornrainERP` 为私有开发主库（付费完整版），
+> **本仓库身份**：`mornrain-lin/MornrainERPproplus` 为私有开发主库（付费完整版），
 > `packages/` 已纳入本库版本控制。若要把本库改为公开，必须先移出 `packages/`，
 > 否则收费源码会随公开仓库一起泄露。
 

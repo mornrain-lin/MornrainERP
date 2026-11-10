@@ -31,9 +31,9 @@ v1.0 完成企业套件全量收官，路线图 48 个模块全部 `ready`、0 �
 `mornrain/erp-premium` 分发，公开仓库只保留「升级」入口与锁定页。
 边界、授权与纵深防御详见 [PREMIUM.md](PREMIUM.md)。
 
-> **仓库身份**：`mornrain-lin/MornrainERP` 为**私有开发主库 / 付费完整版**，含
+> **仓库身份**：`mornrain-lin/MornrainERPproplus` 为**私有开发主库 / 付费完整版**，含
 > `packages/mornrain/erp-premium/` 全部收费模块源码，仅授权用户可访问。
-> 对外公开的免费版仓库为 `mornrain-lin/MornrainERP-free`，其中不含任何收费源码。
+> 对外公开的免费版仓库为 `mornrain-lin/MornrainERPfree`，其中不含任何收费源码。
 
 
 **多组织核算（免费能力）**：v1.1 起支持三级组织（集团 → 公司 → 部门）、按组织数据隔离，
