@@ -35,5 +35,7 @@ Thumbs.db
 .env.*.bak
 /.workbuddy
 
-# 收费版私有包：不进入公开仓库，付费用户按 PREMIUM.md 从私有仓库安装
-/packages/
+# 收费版私有包：本仓库为【私有开发主库 / 付费完整版】，packages/ 随库版本化，作为付费交付源。
+# 公开免费版仓库 MornrainERP-free 必须保留 /packages/ 排除规则，切勿同步删除或覆盖。
+# 若日后要把本仓库改为公开，请先移出 packages/，否则收费源码会直接泄露。
+# （此处故意不排除 /packages/）
