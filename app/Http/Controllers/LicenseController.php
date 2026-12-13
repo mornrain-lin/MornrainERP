@@ -21,6 +21,15 @@ class LicenseController extends Controller
         ]);
     }
 
+    /** 发行台账：密钥清单与统计（发行方查看未售 / 已售 / 作废） */
+    public function keys(): View
+    {
+        return view('license.keys', [
+            'keys' => LicenseService::unusedKeys(),
+            'stats' => LicenseService::keyStats(),
+        ]);
+    }
+
     /** 当前套餐信息（JSON，供前端 / API 轮询） */
     public function status(Request $request)
     {
@@ -45,7 +54,7 @@ class LicenseController extends Controller
         }
 
         if (LicenseService::activate($code)) {
-            return back()->with('success', '激活成功，已解锁 '.strtoupper(LicenseService::plan()).' 版本功能');
+            return back()->with('success', '激活成功，已解锁全部功能（69 个模块）');
         }
 
         return back()->withErrors(['code' => '激活码无效或已过期']);

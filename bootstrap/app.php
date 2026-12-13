@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\Authenticate;
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureApiToken;
 use App\Http\Middleware\EnsurePermission;
 use App\Http\Middleware\EnsurePlan;
 use App\Http\Middleware\OrgContextMiddleware;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -25,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => EnsurePermission::class,
             'plan' => EnsurePlan::class,
             'org.context' => OrgContextMiddleware::class,
+            'api.token' => EnsureApiToken::class,
             'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         ]);
     })

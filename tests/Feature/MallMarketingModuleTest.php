@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Mall\MallService;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
+use App\Services\LicenseService;
 
 class MallMarketingModuleTest extends TestCase
 {
@@ -20,12 +21,7 @@ class MallMarketingModuleTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        if (! \App\Support\Premium::installed()) {
-            $this->markTestSkipped(
-                '收费私有包 mornrain/erp-premium 未安装：该模块已随「模型一」移出公开仓库，'
-                .'本测试须在已安装私有包的环境运行。'
-            );
-        }
+        LicenseService::activate(LicenseService::generateCode("enterprise"));
         DB::table('mall_order_items')->delete();
         DB::table('mall_reviews')->delete();
         DB::table('mall_carts')->delete();
@@ -39,7 +35,7 @@ class MallMarketingModuleTest extends TestCase
 
     private function admin(): User
     {
-        return User::find(1);
+        return User::where('role', User::ROLE_ADMIN)->first() ?? User::create(['name'=>'模块测试管理员','email'=>'modtest@mornrain.local','password'=>User::hashPassword('admin1234'),'role'=>User::ROLE_ADMIN,'is_active'=>true]);
     }
 
     private function staff(): User

@@ -75,6 +75,15 @@ enum OrderStatus: string
         return in_array($this, [self::Paid, self::Shipped, self::Completed], true);
     }
 
+    /** 计入营收的状态值列表（SQL whereIn 用） */
+    public static function revenueStatuses(): array
+    {
+        return array_map(
+            fn (self $s) => $s->value,
+            array_filter(self::cases(), fn (self $s) => $s->countsAsRevenue())
+        );
+    }
+
     /** 所有状态，供下拉框使用 */
     public static function options(): array
     {

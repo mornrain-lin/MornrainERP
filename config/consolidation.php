@@ -11,10 +11,9 @@
 return [
 
     /*
-    | 记账本位币。当前系统 finance_* 一律 CNY（见 finance_module 迁移），
-    | 因此本迭代不做汇率折算，所有金额直接相加。
-    | 预留 rates：若将来启用多币别，按 'USD' => 7.20（1 外币 = N CNY）
-    | 配置汇率，ConsolidationService 会按交易的 currency 折算后再合并。
+    | 记账本位币。finance_* 默认 CNY；账户/流水可持外币（finance_accounts.currency、
+    | finance_flows.currency），报表与合并时按 fx_rates 台账折算为本位币。
+    | rates 为无台账时的兜底汇率：'USD' => 7.20（1 外币 = N CNY）。
     */
     'base_currency' => 'CNY',
     'rates' => [

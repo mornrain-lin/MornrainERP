@@ -13,12 +13,13 @@ class Product extends Model
     use BelongsToOrganization;
 
     protected $fillable = [
-        'sku', 'name', 'category', 'cost_price', 'weight_g', 'is_active',
+        'sku', 'name', 'category', 'cost_price', 'standard_cost', 'weight_g', 'is_active',
         'stock', 'safety_stock',
     ];
 
     protected $casts = [
         'cost_price' => 'float',
+        'standard_cost' => 'float',
         'weight_g' => 'float',
         'is_active' => 'bool',
         'stock' => 'int',

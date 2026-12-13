@@ -20,11 +20,12 @@ class FinanceAccount extends Model
 
     // organization_id 可显式指定（跨组织建账 / 内部往来）；不指定时由
     // BelongsToOrganization 的 creating 事件回填当前组织。
-    protected $fillable = ['name', 'type', 'balance', 'is_active', 'note', 'organization_id'];
+    protected $fillable = ['name', 'type', 'balance', 'is_active', 'note', 'organization_id', 'currency', 'fx_rate'];
 
     protected $casts = [
         'is_active' => 'bool',
         'balance' => 'decimal:2',
+        'fx_rate' => 'decimal:6',
     ];
 
     public function flows(): HasMany

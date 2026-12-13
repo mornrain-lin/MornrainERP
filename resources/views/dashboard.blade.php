@@ -64,7 +64,7 @@
         </div>
         @if ($quotaInfo['limit'] > 0)
             <div class="kpi kpi-accent amber">
-                <div class="kpi-label">本月订单额度（{{ $quotaInfo['plan'] === 'free' ? '免费版' : $quotaInfo['plan'] }}）</div>
+                <div class="kpi-label">本月订单额度（{{ $quotaInfo['plan'] }}）</div>
                 <div class="kpi-value">{{ number_format($quotaInfo['used']) }}<span style="font-size:16px"> / {{ number_format($quotaInfo['limit']) }}</span></div>
                 <div class="kpi-foot">剩余 {{ number_format($quotaInfo['remaining']) }} 单</div>
             </div>

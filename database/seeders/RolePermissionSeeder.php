@@ -45,7 +45,7 @@ class RolePermissionSeeder extends Seeder
         // 管理员角色同步全部权限（超级角色本就放行，此处保持数据完整）
         $admin->permissions()->sync(Permission::query()->pluck('id'));
         $staff->permissions()->sync([]);
-        $financeKeys = ['finance.view', 'finance.account', 'finance.flow', 'finance.prepay', 'finance.reconcile', 'reports.finance'];
+        $financeKeys = ['finance.view', 'finance.account', 'finance.flow', 'finance.prepay', 'finance.reconcile', 'reports.finance', 'accounting.view', 'accounting.account'];
         $finance->permissions()->sync(
             Permission::whereIn('key', $financeKeys)->pluck('id')
         );

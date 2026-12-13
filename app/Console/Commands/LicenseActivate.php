@@ -6,13 +6,14 @@ use App\Services\LicenseService;
 use Illuminate\Console\Command;
 
 /**
- * 通过激活码激活专业版 / 企业版（CLI 方式，便于无界面环境部署）。
+ * 通过激活码激活（CLI 方式，便于无界面环境部署）。
+ * 单一激活码：买断制，激活即解锁全部模块。
  */
 class LicenseActivate extends Command
 {
-    protected $signature = 'license:activate {code : 激活码 MRERP1.*}';
+    protected $signature = 'license:activate {code : 激活码 MRERP1.ACT.PERP.*}';
 
-    protected $description = '通过激活码激活专业版 / 企业版';
+    protected $description = '通过激活码激活（解锁全部模块）';
 
     public function handle(): int
     {

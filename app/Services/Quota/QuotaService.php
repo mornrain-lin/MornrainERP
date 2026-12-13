@@ -22,7 +22,7 @@ class QuotaService
 
     public function planName(): string
     {
-        return (string) config('plan.name', 'free');
+        return \App\Services\LicenseService::plan() === 'activated' ? '激活版' : '社区版';
     }
 
     public function isLimited(): bool

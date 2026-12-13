@@ -16,7 +16,7 @@ class Customer extends Model
     public const LEVEL_VIP = 'vip';
     public const LEVEL_GOLD = 'gold';
 
-    protected $fillable = ['name', 'contact', 'phone', 'email', 'address', 'level', 'remark', 'is_active'];
+    protected $fillable = ['name', 'contact', 'phone', 'email', 'address', 'level', 'credit_limit', 'remark', 'is_active'];
 
     protected $casts = ['is_active' => 'bool'];
 

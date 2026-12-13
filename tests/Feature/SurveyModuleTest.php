@@ -8,25 +8,21 @@ use App\Models\SurveyQuestion;
 use App\Models\SurveySubmission;
 use App\Models\User;
 use Tests\TestCase;
+use App\Services\LicenseService;
 
 class SurveyModuleTest extends TestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
-        if (! \App\Support\Premium::installed()) {
-            $this->markTestSkipped(
-                '收费私有包 mornrain/erp-premium 未安装：该模块已随「模型一」移出公开仓库，'
-                .'本测试须在已安装私有包的环境运行。'
-            );
-        }
+        LicenseService::activate(LicenseService::generateCode("pro"));
     }
 
     private static ?User $staffUser = null;
 
     private function admin(): User
     {
-        return User::find(1);
+        return User::where('role', User::ROLE_ADMIN)->first() ?? User::create(['name'=>'模块测试管理员','email'=>'modtest@mornrain.local','password'=>User::hashPassword('admin1234'),'role'=>User::ROLE_ADMIN,'is_active'=>true]);
     }
 
     private function staff(): User
