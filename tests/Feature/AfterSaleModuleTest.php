@@ -5,18 +5,14 @@ namespace Tests\Feature;
 use Tests\TestCase;
 use App\Models\User;
 use App\Models\AfterSaleTicket;
+use App\Services\LicenseService;
 
 class AfterSaleModuleTest extends TestCase
 {
     protected function setUp(): void
     {
         parent::setUp();
-        if (! \App\Support\Premium::installed()) {
-            $this->markTestSkipped(
-                '收费私有包 mornrain/erp-premium 未安装：该模块已随「模型一」移出公开仓库，'
-                .'本测试须在已安装私有包的环境运行。'
-            );
-        }
+        LicenseService::activate(LicenseService::generateCode("pro"));
     }
 
     public function test_guest_is_redirected_to_login(): void
@@ -26,7 +22,7 @@ class AfterSaleModuleTest extends TestCase
 
     public function test_admin_can_access_aftersale_index(): void
     {
-        $user = User::find(1);
+        $user = User::where('role', User::ROLE_ADMIN)->first() ?? User::create(['name'=>'模块测试管理员','email'=>'modtest@mornrain.local','password'=>User::hashPassword('admin1234'),'role'=>User::ROLE_ADMIN,'is_active'=>true]);
         $this->actingAs($user)
             ->get('/aftersale')
             ->assertStatus(200)
@@ -35,7 +31,7 @@ class AfterSaleModuleTest extends TestCase
 
     public function test_admin_can_access_key_pages(): void
     {
-        $user = User::find(1);
+        $user = User::where('role', User::ROLE_ADMIN)->first() ?? User::create(['name'=>'模块测试管理员','email'=>'modtest@mornrain.local','password'=>User::hashPassword('admin1234'),'role'=>User::ROLE_ADMIN,'is_active'=>true]);
         foreach (['/aftersale', '/aftersale/create'] as $uri) {
             $this->actingAs($user)->get($uri)->assertStatus(200);
         }
@@ -44,7 +40,7 @@ class AfterSaleModuleTest extends TestCase
 
     public function test_admin_can_create_and_view_ticket(): void
     {
-        $user = User::find(1);
+        $user = User::where('role', User::ROLE_ADMIN)->first() ?? User::create(['name'=>'模块测试管理员','email'=>'modtest@mornrain.local','password'=>User::hashPassword('admin1234'),'role'=>User::ROLE_ADMIN,'is_active'=>true]);
         $this->actingAs($user)
             ->post('/aftersale', [
                 'type' => 'repair',

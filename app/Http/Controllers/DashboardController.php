@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\OrderStatus;
 use App\Models\Order;
-use Mornrain\ErpPremium\Models\OaAnnouncement;
+use App\Models\OaAnnouncement;
 use App\Models\Platform;
 use App\Services\Inventory\StockService;
 use App\Services\Quota\QuotaService;

@@ -8,12 +8,12 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * 套餐门禁中间件：plan:pro / plan:enterprise
+ * 激活门禁中间件：plan:activated
  *
  *  - 未登录 → 跳转登录页（与 auth 中间件保持一致的行为）
- *  - 当前套餐等级 < 要求等级 → 403（核心拦截点）
+ *  - 当前为社区版（free）→ 403（核心拦截点）
  *  - 与 permission 中间件相互独立，可叠加使用：
- *      ->middleware(['permission:crm.view','plan:pro'])
+ *      ->middleware(['permission:crm.view','plan:activated'])
  *
  * 任何 LicenseService 异常都会因 fail-closed 回落 free，从而触发 403，不会误放行。
  */
@@ -28,7 +28,7 @@ class EnsurePlan
 
         $current = LicenseService::plan();
         if (LicenseService::rank($current) < LicenseService::rank($required)) {
-            abort(403, "当前套餐（{$current}）不包含该功能，请激活 ".strtoupper($required)." 版本后使用");
+            abort(403, '当前为社区版，该功能需激活后使用：请在「激活码管理」页输入激活码解锁全部功能');
         }
 
         return $next($request);

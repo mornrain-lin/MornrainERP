@@ -3,22 +3,19 @@
 namespace App\Support;
 
 /**
- * 收费私有包（mornrain/erp-premium）可用性探针。
+ * 收费模块可用性探针（统一仓库版）。
  *
- * 公开仓库不含任何收费逻辑；收费模块以独立 Composer 私有包形式交付。
- * 本类仅用于在免费代码中判断「私有包是否已安装」，从而决定菜单是否展示为
- * 「锁定 / 升级入口」。它不加载任何收费业务逻辑，也不依赖收费代码存在。
+ * 代码已内联至主仓库，installed() 始终返回 true。
+ * 功能门禁由 LicenseService + EnsurePlan 中间件按激活码套餐等级控制。
  */
 class Premium
 {
     /**
-     * 私有包是否已安装并可见于自动加载。
-     * class_exists 在未安装时仅返回 false，不会抛错。
+     * 收费模块是否可用（代码已内联，始终为 true）。
      */
     public static function installed(): bool
     {
-        return class_exists(\Mornrain\ErpPremium\PremiumServiceProvider::class)
-            || class_exists(\Mornrain\ErpPremium\Http\Controllers\CrmController::class);
+        return true;
     }
 
     /**

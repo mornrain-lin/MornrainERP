@@ -46,18 +46,22 @@ class MenuConfig
                 continue;
             }
 
-            // 收费模块：未安装私有包时标记为「锁定」，菜单展示为升级入口而非隐藏
-            if (! Premium::installed()) {
-                $items = collect($items)->map(function ($it) {
-                    if (! empty($it['plan'])) {
+            // 收费模块：套餐等级不足时标记为「锁定」，菜单展示为升级入口而非隐藏
+            $currentPlan = \App\Services\LicenseService::plan();
+            $currentRank = \App\Services\LicenseService::rank($currentPlan);
+            $items = collect($items)->map(function ($it) use ($currentRank) {
+                $requiredPlan = $it['plan'] ?? null;
+                if ($requiredPlan !== null) {
+                    $requiredRank = \App\Services\LicenseService::rank($requiredPlan);
+                    if ($currentRank < $requiredRank) {
                         $it['locked'] = true;
                         $it['url'] = route('premium.locked', ['module' => self::itemKey($it)]);
                         unset($it['route'], $it['hub']);
                     }
+                }
 
-                    return $it;
-                })->all();
-            }
+                return $it;
+            })->all();
 
             $groups[$title] = ['title' => $title, 'items' => $items];
         }

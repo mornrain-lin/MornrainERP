@@ -7,8 +7,8 @@ use App\Models\User;
 use App\Models\WorkflowInstance;
 use App\Models\WorkflowInstanceLog;
 use App\Services\Purchase\PurchaseRequisitionService;
-use Mornrain\ErpPremium\Models\HrLeave;
-use Mornrain\ErpPremium\Services\Hr\HrService;
+use App\Models\HrLeave;
+use App\Services\Hr\HrService;
 
 /**
  * 电子审批流引擎

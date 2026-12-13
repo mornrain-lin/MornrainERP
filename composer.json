@@ -2,12 +2,9 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "mornrain/mornrainerp",
     "type": "project",
-    "description": "晨雨ERP — 轻量级跨境电商 ERP：多平台订单归集、物流发货闭环与自动利润核算（订单管理 MVP）。",
-    "keywords": ["laravel", "erp", "cross-border", "ecommerce", "order-management", "profit-accounting"],
+    "description": "晨雨ERP — 一体化企业经营管理平台（进销存 + 财务 + 企业套件）。统一仓库，激活码控制免费/付费功能。",
+    "keywords": ["laravel", "erp", "cross-border", "ecommerce", "enterprise", "crm", "mes"],
     "license": "MIT",
-    "suggest": {
-        "mornrain/erp-premium": "收费版模块包（CRM/PM/OA/ADM/MES/EHR/薪资/招聘/云售后/论坛/问卷/AI/商城）。需购买授权后从私有仓库安装，详见 PREMIUM.md，源代码不随公开仓库分发。"
-    },
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",

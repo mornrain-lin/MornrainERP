@@ -14,6 +14,7 @@ use App\Services\Consolidation\IntercompanyService;
 use App\Services\Finance\FinanceService;
 use App\Support\OrgContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
@@ -189,12 +190,25 @@ trait OrgFixture
             }
             DB::table('finance_flows')->whereIn('organization_id', $orgIds)->delete();
             DB::table('finance_accounts')->whereIn('organization_id', $orgIds)->delete();
-            DB::table('org_intercompany_inventory')
+            DB::table('org_intercompany_inventories')
                 ->whereIn('seller_org_id', $orgIds)
                 ->orWhereIn('buyer_org_id', $orgIds)
                 ->delete();
             DB::table('consolidation_snapshots')->whereIn('root_org_id', $orgIds)->delete();
             Organization::whereIn('id', $orgIds)->delete();
+        }
+
+        // RESTRICT 外键表（hr_employees / work_shifts / hr_salary_rules 等）
+        // 以 created_by 引用夹具用户，必须先于用户删除，避免外键约束失败
+        $consUserIds = User::where('email', 'like', 'cons-%@mornrain.local')->pluck('id')->map('intval')->all();
+        if ($consUserIds !== []) {
+            foreach (['purchase_requisitions', 'mes_work_orders', 'mes_material_issues', 'hr_employees',
+                      'mall_orders', 'hr_recruit_jobs', 'hr_recruit_candidates', 'hr_recruit_interviews',
+                      'work_shifts', 'work_schedules', 'hr_salary_rules'] as $table) {
+                if (Schema::hasTable($table)) {
+                    DB::table($table)->whereIn('created_by', $consUserIds)->delete();
+                }
+            }
         }
 
         User::where('email', 'like', 'cons-%@mornrain.local')->delete();

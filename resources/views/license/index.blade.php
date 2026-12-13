@@ -1,12 +1,13 @@
 @extends('layouts.app')
 
 @section('title', '激活码管理')
-@section('desc', '激活专业版 / 企业版，解锁企业套件全部功能')
+@section('desc', '输入激活码买断解锁，解锁社区版之外的全部功能模块')
 
 @section('content')
 <div class="card">
     <div class="card-head">
-        <h2 class="card-title">当前套餐</h2>
+        <h2 class="card-title">当前状态</h2>
+        <a class="btn btn-sm" href="{{ route('license.keys') }}">密钥发行台账 →</a>
     </div>
     <div class="card-body">
         @if (session('success'))
@@ -22,17 +23,18 @@
 
         <div class="kpi-grid">
             <div class="kpi">
-                <div class="kpi-label">当前套餐</div>
+                <div class="kpi-label">当前状态</div>
                 <div class="kpi-value">
-                    {{ strtoupper($plan) }}
                     @if ($plan === 'free')
-                        <span class="badge badge-muted">免费版</span>
+                        社区版<span class="badge badge-muted">免费</span>
                     @else
-                        <span class="badge badge-ok">{{ $plan === 'pro' ? '专业版' : '企业版' }}</span>
+                        已激活<span class="badge badge-ok">全部功能</span>
                     @endif
                 </div>
                 @if (!empty($info))
-                    <div class="kpi-foot">有效期至 {{ $info['expires_at'] }}</div>
+                    <div class="kpi-foot">激活时间 {{ $info['activated_at'] }}</div>
+                @else
+                    <div class="kpi-foot">社区版含 30 个核心模块；激活后解锁全部 69 个模块</div>
                 @endif
             </div>
         </div>
@@ -48,9 +50,9 @@
             @csrf
             <div class="field" style="grid-column:1/-1">
                 <label>激活码 <span class="req">*</span></label>
-                <input type="text" name="code" placeholder="MRERP1.PRO.YYYYMMDD.XXXXXXXX.CHECK" required
+                <input type="text" name="code" placeholder="MRERP1.ACT.PERP.XXXXXXXX.CHECK" required
                        style="font-family:monospace" autocomplete="off">
-                <small class="muted">格式：MRERP1.{PRO|ENT}.到期日.随机串.校验位。企业版可解锁全部企业套件。</small>
+                <small class="muted">格式：MRERP1.ACT.PERP.随机串.校验位。激活码为买断制，激活即解锁全部模块，永久有效。</small>
             </div>
             <div class="field" style="grid-column:1/-1">
                 <button class="btn btn-primary" type="submit">激活</button>
@@ -61,7 +63,7 @@
             <form method="POST" action="{{ route('license.destroy') }}" style="margin-top:16px">
                 @csrf
                 @method('DELETE')
-                <button class="btn btn-sm" type="submit">解除激活（回落免费版）</button>
+                <button class="btn btn-sm" type="submit">解除激活（回落社区版）</button>
             </form>
         @endif
     </div>

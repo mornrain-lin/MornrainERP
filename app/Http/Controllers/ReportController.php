@@ -9,6 +9,7 @@ use App\Models\FinanceAccount;
 use App\Models\FinanceFlow;
 use App\Models\FinancePrepayment;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Platform;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
@@ -21,6 +22,7 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Models\WarehouseStock;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -34,130 +36,167 @@ class ReportController extends Controller
         $from = $request->input('date_from', Carbon::now()->startOfMonth()->toDateString());
         $to = $request->input('date_to', Carbon::today()->toDateString());
 
-        $orders = Order::query()
-            ->with(['platform', 'shop'])
-            ->withAggregates()
-            ->whereBetween('created_at', [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()])
-            ->get();
+        // 利润口径与 ProfitCalculator 一致：
+        //   营收 = (goods_amount + shipping_income - discount - commission - payment_fee - refund) × exchange_rate
+        //   成本 = SUM(items.line_cost) + shipping_cost + ad_cost + other_cost
+        // 聚合全部下推到 SQL（GROUP BY），避免逐单 hydrate + PHP 循环
+        $netExpr = 'orders.goods_amount + orders.shipping_income - orders.discount_amount'
+            .' - orders.platform_commission - orders.payment_fee - orders.refund_amount';
+        $costExpr = 'COALESCE(order_items.line_cost_total, 0) + orders.shipping_cost'
+            .' + orders.ad_cost + orders.other_cost';
 
-        $valid = $orders->filter(fn (Order $o) => $o->status->countsAsRevenue());
+        $base = fn () => Order::query()
+            ->joinSub(
+                OrderItem::query()->select('order_id', DB::raw('SUM(line_cost) as line_cost_total'))
+                    ->groupBy('order_id'),
+                'order_items',
+                'order_items.order_id = orders.id',
+                'inner'
+            )
+            ->whereIn('orders.status', \App\Enums\OrderStatus::revenueStatuses())
+            ->whereBetween('orders.created_at', [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()]);
 
-        // 汇总
-        $totalRevenue = 0.0;
-        $totalCost = 0.0;
-        $totalProfit = 0.0;
-        $costBreakdown = ['商品采购' => 0.0, '物流' => 0.0, '广告' => 0.0, '其他' => 0.0];
-        foreach ($valid as $o) {
-            $p = $o->profit();
-            $totalRevenue += $p['revenue'];
-            $totalProfit += $p['profit'];
-            $costBreakdown['商品采购'] += $p['product_cost'];
-            $costBreakdown['物流'] += (float) $o->shipping_cost;
-            $costBreakdown['广告'] += (float) $o->ad_cost;
-            $costBreakdown['其他'] += (float) $o->other_cost;
-        }
-        $totalCost = array_sum($costBreakdown);
+        // 总览（全期）
+        $totalRow = $base()
+            ->selectRaw(
+                'COUNT(*) as order_count,'
+                ."ROUND(SUM(({$netExpr}) * orders.exchange_rate), 2) as revenue,"
+                ."ROUND(SUM(({$netExpr}) * orders.exchange_rate - {$costExpr}), 2) as profit,"
+                ."ROUND(SUM(COALESCE(order_items.line_cost_total, 0)), 2) as product_cost,"
+                ."ROUND(SUM(orders.shipping_cost), 2) as shipping_cost,"
+                ."ROUND(SUM(orders.ad_cost), 2) as ad_cost,"
+                ."ROUND(SUM(orders.other_cost), 2) as other_cost"
+            )
+            ->first();
+
+        $totalRevenue = (float) ($totalRow->revenue ?? 0);
+        $totalCost = round(($totalRow->product_cost ?? 0) + ($totalRow->shipping_cost ?? 0)
+            + ($totalRow->ad_cost ?? 0) + ($totalRow->other_cost ?? 0), 2);
+        $totalProfit = (float) ($totalRow->profit ?? 0);
         $margin = $totalRevenue > 0 ? round($totalProfit / $totalRevenue * 100, 2) : 0;
+        $costBreakdown = [
+            '商品采购' => (float) ($totalRow->product_cost ?? 0),
+            '物流' => (float) ($totalRow->shipping_cost ?? 0),
+            '广告' => (float) ($totalRow->ad_cost ?? 0),
+            '其他' => (float) ($totalRow->other_cost ?? 0),
+        ];
 
         // 广告费汇总：广告费以人民币计，直接累加
-        $totalAd = round($valid->sum(fn (Order $o) => (float) $o->ad_cost), 2);
+        $totalAd = round($costBreakdown['广告'], 2);
         $adShare = $totalRevenue > 0 ? round($totalAd / $totalRevenue * 100, 2) : 0;
         // ROAS = 营收 / 广告费（广告费为零时返回 null，页面显示 —）
         $roas = $totalAd > 0 ? round($totalRevenue / $totalAd, 2) : null;
 
         // 按平台
-        $byPlatform = [];
-        foreach (Platform::orderBy('id')->get() as $platform) {
-            $rows = $valid->where('platform_id', $platform->id);
-            $rev = $pro = 0.0;
-            foreach ($rows as $o) {
-                $p = $o->profit();
-                $rev += $p['revenue'];
-                $pro += $p['profit'];
-            }
-            $byPlatform[] = [
-                'name' => $platform->name,
-                'color' => $platform->color,
-                'orders' => $rows->count(),
-                'revenue' => round($rev, 2),
-                'profit' => round($pro, 2),
-                'margin' => $rev > 0 ? round($pro / $rev * 100, 1) : 0,
-            ];
-        }
+        $platformNames = Platform::pluck('name', 'id');
+        $platformColors = Platform::pluck('color', 'id');
+        $byPlatform = $base()
+            ->selectRaw(
+                'orders.platform_id,'
+                ."COUNT(*) as order_count,"
+                ."ROUND(SUM(({$netExpr}) * orders.exchange_rate), 2) as revenue,"
+                ."ROUND(SUM(({$netExpr}) * orders.exchange_rate - {$costExpr}), 2) as profit"
+            )
+            ->groupBy('orders.platform_id')
+            ->orderBy('orders.platform_id')
+            ->get()
+            ->map(fn ($r) => [
+                'name' => $platformNames[$r->platform_id] ?? '未知平台',
+                'color' => $platformColors[$r->platform_id] ?? '#999',
+                'orders' => (int) $r->order_count,
+                'revenue' => (float) $r->revenue,
+                'profit' => (float) $r->profit,
+                'margin' => (float) $r->revenue > 0 ? round((float) $r->profit / (float) $r->revenue * 100, 1) : 0,
+            ])->values();
 
         // 按店铺
-        $byShop = [];
-        foreach (Shop::with('platform')->orderBy('id')->get() as $shop) {
-            $rows = $valid->where('shop_id', $shop->id);
-            if ($rows->isEmpty()) {
-                continue;
-            }
-            $rev = $pro = 0.0;
-            foreach ($rows as $o) {
-                $p = $o->profit();
-                $rev += $p['revenue'];
-                $pro += $p['profit'];
-            }
-            $byShop[] = [
-                'name' => $shop->display_name,
-                'orders' => $rows->count(),
-                'revenue' => round($rev, 2),
-                'profit' => round($pro, 2),
-                'margin' => $rev > 0 ? round($pro / $rev * 100, 1) : 0,
-            ];
-        }
+        $shopNames = Shop::pluck('display_name', 'id');
+        $byShop = $base()
+            ->selectRaw(
+                'orders.shop_id,'
+                ."COUNT(*) as order_count,"
+                ."ROUND(SUM(({$netExpr}) * orders.exchange_rate), 2) as revenue,"
+                ."ROUND(SUM(({$netExpr}) * orders.exchange_rate - {$costExpr}), 2) as profit"
+            )
+            ->groupBy('orders.shop_id')
+            ->orderBy('orders.shop_id')
+            ->get()
+            ->map(fn ($r) => [
+                'name' => $shopNames[$r->shop_id] ?? '未知店铺',
+                'orders' => (int) $r->order_count,
+                'revenue' => (float) $r->revenue,
+                'profit' => (float) $r->profit,
+                'margin' => (float) $r->revenue > 0 ? round((float) $r->profit / (float) $r->revenue * 100, 1) : 0,
+            ])->values();
 
         // 按日
-        $byDay = [];
-        $cursor = Carbon::parse($from)->startOfDay();
-        $end = Carbon::parse($to)->startOfDay();
-        while ($cursor->lte($end)) {
-            $rows = $valid->filter(fn (Order $o) => $o->created_at->isSameDay($cursor));
-            $rev = $pro = 0.0;
-            foreach ($rows as $o) {
-                $p = $o->profit();
-                $rev += $p['revenue'];
-                $pro += $p['profit'];
-            }
-            $byDay[] = ['date' => $cursor->format('m-d'), 'revenue' => round($rev, 2), 'profit' => round($pro, 2)];
-            $cursor->addDay();
-        }
+        $byDay = $base()
+            ->selectRaw(
+                "DATE(orders.created_at) as day,"
+                ."ROUND(SUM(({$netExpr}) * orders.exchange_rate), 2) as revenue,"
+                ."ROUND(SUM(({$netExpr}) * orders.exchange_rate - {$costExpr}), 2) as profit"
+            )
+            ->groupBy('day')
+            ->orderBy('day')
+            ->get()
+            ->map(fn ($r) => [
+                'date' => Carbon::parse($r->day)->format('m-d'),
+                'revenue' => (float) $r->revenue,
+                'profit' => (float) $r->profit,
+            ])->values();
 
-        // 亏损订单 Top
-        $lossOrders = $valid
-            ->map(fn (Order $o) => ['order' => $o, 'profit' => $o->profit()])
-            ->filter(fn ($x) => $x['profit']['profit'] < 0)
-            ->sortBy('profit.profit')
-            ->take(8)
+        // 亏损订单 Top（限量 8 条，只取必要列）
+        $lossRows = $base()
+            ->select('orders.id', 'orders.order_no', 'orders.buyer_name', 'orders.status',
+                'orders.created_at',
+                DB::raw("ROUND(({$netExpr}) * orders.exchange_rate, 2) as revenue"),
+                DB::raw("ROUND((({$netExpr}) * orders.exchange_rate) - {$costExpr}, 2) as profit"))
+            ->having('profit', '<', 0)
+            ->orderBy('profit')
+            ->limit(8)
+            ->get();
+        $lossOrderIds = $lossRows->pluck('id')->all();
+        $lossOrders = Order::with(['platform', 'shop'])->findMany($lossOrderIds)
+            ->map(function (Order $o, $i) use ($lossRows) {
+                return [
+                    'order' => $o,
+                    'profit' => [
+                        'revenue' => (float) $lossRows[$i]->revenue,
+                        'profit' => (float) $lossRows[$i]->profit,
+                    ],
+                ];
+            })
             ->values();
 
-        // SKU 毛利贡献 Top
-        $skuStats = [];
-        foreach ($valid as $o) {
-            foreach ($o->items as $it) {
-                $key = $it->sku;
-                $skuStats[$key] ??= ['sku' => $key, 'name' => $it->product_name, 'qty' => 0, 'revenue' => 0.0, 'cost' => 0.0];
-                $skuStats[$key]['qty'] += $it->quantity;
-                $skuStats[$key]['revenue'] += round($it->line_total * (float) $o->exchange_rate, 2);
-                $skuStats[$key]['cost'] += $it->line_cost;
-            }
-        }
-        $skuTop = collect($skuStats)
+        // SKU 毛利贡献 Top：明细表 GROUP BY sku
+        $skuTop = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->whereIn('orders.status', \App\Enums\OrderStatus::revenueStatuses())
+            ->whereBetween('orders.created_at', [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()])
+            ->selectRaw(
+                'order_items.sku, MAX(order_items.product_name) as name,'
+                .'SUM(order_items.quantity) as qty,'
+                ."ROUND(SUM(order_items.line_total * orders.exchange_rate), 2) as revenue,"
+                .'SUM(order_items.line_cost) as cost'
+            )
+            ->groupBy('order_items.sku')
+            ->orderByDesc(DB::raw('revenue - cost'))
+            ->limit(10)
+            ->get()
             ->map(function ($s) {
-                $s['profit'] = round($s['revenue'] - $s['cost'], 2);
-                $s['margin'] = $s['revenue'] > 0 ? round($s['profit'] / $s['revenue'] * 100, 1) : 0;
+                $s->profit = round((float) $s->revenue - (float) $s->cost, 2);
+                $s->margin = (float) $s->revenue > 0
+                    ? round($s->profit / (float) $s->revenue * 100, 1) : 0;
 
                 return $s;
             })
-            ->sortByDesc('profit')
-            ->take(10)
-            ->values();
+            ->toArray();
 
         return view('reports.profit', compact(
             'from', 'to', 'totalRevenue', 'totalCost', 'totalProfit', 'margin',
             'totalAd', 'adShare', 'roas',
             'costBreakdown', 'byPlatform', 'byShop', 'byDay', 'lossOrders', 'skuTop'
-        ) + ['orderCount' => $valid->count()]);
+        ) + ['orderCount' => (int) ($totalRow->order_count ?? 0)]);
     }
 
     /**
@@ -435,10 +474,26 @@ class ReportController extends Controller
     /**
      * 导出订单利润明细 CSV（带 BOM，Excel 打开不乱码）
      */
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request): StreamedResponse|\Illuminate\Http\JsonResponse
     {
         $from = $request->input('date_from', Carbon::now()->startOfMonth()->toDateString());
         $to = $request->input('date_to', Carbon::today()->toDateString());
+
+        $count = Order::query()
+            ->whereBetween('created_at', [Carbon::parse($from)->startOfDay(), Carbon::parse($to)->endOfDay()])
+            ->count();
+
+        // 大数据量走异步队列：派发 Job 生成文件，避免长请求阻塞 Web 进程
+        $threshold = (int) config('report.async_export_threshold', 5000);
+        if ($count > $threshold) {
+            $job = \App\Jobs\ReportExportJob::dispatch($from, $to, $request->user()?->id ?? 0);
+
+            return response()->json([
+                'message' => "区间内 {$count} 单，超过同步导出阈值（{$threshold}），已提交异步导出任务",
+                'job_id' => $job->getJobId(),
+                'downloadable_after' => '任务完成后在「报表 → 导出记录」下载',
+            ], 202);
+        }
 
         $orders = Order::query()
             ->with(['platform', 'shop'])
